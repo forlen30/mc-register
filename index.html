@@ -93,7 +93,8 @@ async function send(){
       try{
         await liff.sendMessages([{type:'text',text}]);
         $('app').innerHTML='<div class="done"><div class="ic">✓</div><h2>ส่งแล้ว</h2><p class="hint">บอทกำลังตอบยืนยันในแชท</p></div>';
-        setTimeout(()=>liff.closeWindow(),900);return;
+        // ส่งเสร็จ → พาเข้าแชทบอท แล้วปิดฟอร์ม (ไม่ค้างอยู่หน้าเพิ่มเพื่อน/หน้าอื่น)
+        setTimeout(()=>{ try{ location.href='https://line.me/R/oaMessage/'+encodeURIComponent(BOT_ID)+'/'; }catch(e){} setTimeout(()=>{ try{ liff.closeWindow(); }catch(e){} },1200); },700);return;
       }catch(e){console.warn(e)}
     }
   }
