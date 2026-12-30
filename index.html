@@ -47,13 +47,16 @@ const BOT_ID  = '@974pkhkq';                // LINE ID ของบอท (ม�
 /* ความปลอดภัย: ในไฟล์นี้และบนเว็บไม่มีรายชื่อ MC แบบอ่านออก
    names.enc = รายชื่อที่เข้ารหัส AES-256-GCM · กุญแจ (k) และรหัสลงทะเบียน (c) มากับลิงก์ประกาศของทีมเท่านั้น
    อ่านแล้วลบออกจากแถบที่อยู่ทันที · หน้านี้ไม่ส่งข้อมูลไปที่ไหน นอกจากข้อความในแชท LINE ของผู้ใช้เอง */
-let NAMES=[],pick='',ready=false,K='',C='';
+let NAMES=[],pick='',ready=false,K='',C='',FROMBOT=false;
 function readParams(){
-  const take=q=>{ const p=new URLSearchParams(q); if(p.get('k'))K=p.get('k'); if(p.get('c'))C=p.get('c');
+  const take=q=>{ const p=new URLSearchParams(q); if(p.get('k'))K=p.get('k'); if(p.get('c'))C=p.get('c'); if(p.get('from')==='bot')FROMBOT=true;
     const st=p.get('liff.state'); if(st){ const i=st.indexOf('?'); if(i>=0) take(st.slice(i)); } };
   take(location.search); if(location.hash.length>1) take(location.hash.slice(1));
-  if(K||C){ try{ history.replaceState(null,'',location.pathname); }catch(e){} }   // ไม่ให้กุญแจค้างในแถบที่อยู่
+  // จำไว้ในแท็บนี้ — LINE อาจโหลดหน้าใหม่ระหว่างยืนยันตัวตน (ลิงก์ใหม่ไม่มีกุญแจติดมา)
+  try{ if(K){ sessionStorage.setItem('mc_k',K); sessionStorage.setItem('mc_c',C); sessionStorage.setItem('mc_b',FROMBOT?'1':''); }
+       else { K=sessionStorage.getItem('mc_k')||''; C=C||sessionStorage.getItem('mc_c')||''; FROMBOT=FROMBOT||sessionStorage.getItem('mc_b')==='1'; } }catch(e){}
 }
+function hideKey(){ try{ if(location.search||location.hash) history.replaceState(null,'',location.pathname); }catch(e){} }   // ลบกุญแจออกจากแถบที่อยู่ หลัง LINE ยืนยันตัวตนเสร็จ
 const ub64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')+'==='.slice((s.length+3)%4)),c=>c.charCodeAt(0));
 async function openNames(){
   if(!K){ $('lk').style.display='block'; NAMES=[]; draw(); return; }
@@ -86,7 +89,7 @@ async function send(){
   $('go').disabled=true;$('go').textContent='กำลังส่ง…';$('er').textContent='';
   if(ready&&liff.isInClient()){
     const ctx=liff.getContext()||{};
-    if(ctx.type==='utou'){
+    if(FROMBOT&&ctx.type==='utou'){   // ส่งอัตโนมัติเฉพาะเมื่อเปิดจากปุ่มในแชทบอท — กันข้อความหลุดไปแชทอื่น/กลุ่ม
       try{
         await liff.sendMessages([{type:'text',text}]);
         $('app').innerHTML='<div class="done"><div class="ic">✓</div><h2>ส่งแล้ว</h2><p class="hint">บอทกำลังตอบยืนยันในแชท</p></div>';
@@ -98,5 +101,5 @@ async function send(){
 }
 $('q').oninput=draw;$('ph').oninput=chk;$('go').onclick=send;
 readParams();
-if(window.liff){liff.init({liffId:LIFF_ID}).then(()=>{ready=true;readParams();if(!liff.isInClient())$('wn').style.display='block';openNames()}).catch(e=>{console.warn(e);$('wn').style.display='block';openNames()})}else{$('wn').style.display='block';openNames()}
+if(window.liff){liff.init({liffId:LIFF_ID}).then(()=>{ready=true;readParams();hideKey();if(!liff.isInClient())$('wn').style.display='block';openNames()}).catch(e=>{console.warn(e);$('wn').style.display='block';openNames()})}else{$('wn').style.display='block';openNames()}
 </script></body></html>
